@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MilkStore | Đăng Nhập &amp; Đăng Ký</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="index.html" class="brand-logo">
+                <span class="brand-mark">🥛</span>
+                <span class="brand-text">
+                    <strong>MilkStore</strong>
+                    <small>Xác Thực Tài Khoản</small>
+                </span>
+            </a>
+
+            <nav class="main-nav">
+                <a href="index.html" class="nav-link">Sản phẩm</a>
+                <a href="profile.html" class="nav-link">Hồ sơ &amp; Đơn hàng</a>
+                <a href="admin.html" class="nav-link">Quản trị</a>
+                <a href="auth.html" class="nav-link active">Đăng nhập</a>
+            </nav>
+
+            <div class="header-session">
+                <span id="session-badge" class="session-badge">Chưa đăng nhập</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-main container">
+        <div id="alert-box" class="alert-banner hidden"></div>
+
+        <div class="auth-layout">
+            <section class="card">
+                <div class="card-header">
+                    <h2>Đăng nhập hệ thống</h2>
+                    <code>POST /api/auth/login</code>
+                </div>
+                <form id="login-form">
+                    <div class="form-group">
+                        <label for="login-email">Email</label>
+                        <input type="email" id="login-email" class="form-control" required placeholder="nguyenvanan@gmail.com" />
+                    </div>
+                    <div class="form-group">
+                        <label for="login-password">Mật khẩu</label>
+                        <input type="password" id="login-password" class="form-control" required placeholder="Nhập mật khẩu" />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Đăng nhập</button>
+                </form>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <h2>Đăng ký khách hàng mới</h2>
+                    <code>POST /api/auth/register</code>
+                </div>
+                <form id="register-form">
+                    <div class="form-group">
+                        <label for="reg-name">Họ và tên</label>
+                        <input type="text" id="reg-name" class="form-control" required placeholder="Nguyễn Văn A" />
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-email">Email</label>
+                        <input type="email" id="reg-email" class="form-control" required placeholder="email@example.com" />
+                    </div>
+                    <div class="form-group">
+                        <label for="reg-password">Mật khẩu (tối thiểu 6 ký tự)</label>
+                        <input type="password" id="reg-password" class="form-control" minlength="6" required />
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="reg-phone">Số điện thoại</label>
+                            <input type="text" id="reg-phone" class="form-control" placeholder="0987654321" />
+                        </div>
+                        <div class="form-group">
+                            <label for="reg-address">Địa chỉ</label>
+                            <input type="text" id="reg-address" class="form-control" placeholder="TP. Hồ Chí Minh" />
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-secondary btn-block">Đăng ký tài khoản</button>
+                </form>
+            </section>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span><strong>MilkStore</strong> · Xác thực JWT</span>
+            <span><a href="index.html">Quay lại trang sản phẩm</a></span>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const alertBox = document.getElementById("alert-box");
+            const sessionBadge = document.getElementById("session-badge");
+
+            function showAlert(msg, type = "info") {
+                alertBox.className = `alert-banner alert-${type}`;
+                alertBox.textContent = msg;
+            }
+
+            function saveSession(payload) {
+                if (payload.token) localStorage.setItem("milkstore_token", payload.token);
+                if (payload.user) {
+                    localStorage.setItem("milkstore_user", JSON.stringify(payload.user));
+                    sessionBadge.textContent = `${payload.user.name} (${payload.user.userType})`;
+                    sessionBadge.classList.add("authenticated");
+                }
+            }
+
+            document.getElementById("login-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const email = document.getElementById("login-email").value.trim();
+                const password = document.getElementById("login-password").value;
+
+                try {
+                    const res = await fetch("/api/auth/login", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({ email, password })
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                        showAlert(data.message || "Đăng nhập thất bại.", "error");
+                        return;
+                    }
+                    saveSession(data);
+                    showAlert("Đăng nhập thành công! Đang chuyển hướng...", "success");
+                    const target = data.user?.userType === "QuanTriVien" ? "admin.html" : "profile.html";
+                    setTimeout(() => { window.location.href = target; }, 700);
+                } catch {
+                    showAlert("Không thể kết nối tới /api/auth/login.", "error");
+                }
+            });
+
+            document.getElementById("register-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const payload = {
+                    name: document.getElementById("reg-name").value.trim(),
+                    email: document.getElementById("reg-email").value.trim(),
+                    password: document.getElementById("reg-password").value,
+                    phoneNumber: document.getElementById("reg-phone").value.trim(),
+                    address: document.getElementById("reg-address").value.trim()
+                };
+
+                try {
+                    const res = await fetch("/api/auth/register", {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                        showAlert(data.message || "Đăng ký thất bại.", "error");
+                        return;
+                    }
+                    saveSession(data);
+                    showAlert("Đăng ký thành công! Đang chuyển tới trang hồ sơ...", "success");
+                    setTimeout(() => { window.location.href = "profile.html"; }, 700);
+                } catch {
+                    showAlert("Không thể kết nối tới /api/auth/register.", "error");
+                }
+            });
+        })();
+    </script>
+</body>
+</html>
