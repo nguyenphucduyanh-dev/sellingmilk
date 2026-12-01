@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MilkStore | Danh Mục Sản Phẩm Sữa</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="index.html" class="brand-logo">
+                <span class="brand-mark">🥛</span>
+                <span class="brand-text">
+                    <strong>MilkStore</strong>
+                    <small>Hệ Thống Bán Sữa</small>
+                </span>
+            </a>
+
+            <nav class="main-nav">
+                <a href="index.html" class="nav-link active">Sản phẩm</a>
+                <a href="profile.html" class="nav-link">Hồ sơ &amp; Đơn hàng</a>
+                <a href="admin.html" class="nav-link">Quản trị</a>
+                <a href="auth.html" class="nav-link" id="nav-auth-link">Đăng nhập</a>
+            </nav>
+
+            <div class="header-session">
+                <span id="session-status-badge" class="session-badge">Khách vãng lai</span>
+                <button type="button" id="btn-header-logout" class="btn btn-outline btn-sm hidden">Đăng xuất</button>
+            </div>
+        </div>
+    </header>
+
+    <section class="hero-section">
+        <div class="container hero-grid">
+            <div class="hero-content">
+                <span class="hero-eyebrow">Đầy đủ chức năng · Danh mục sản phẩm sữa</span>
+                <h1>Tra cứu, lọc và đặt mua sản phẩm sữa chính hãng</h1>
+                <p>
+                    Tìm kiếm theo tên hoặc thương hiệu, lọc theo <code>productType</code>, độ tuổi, khoảng giá
+                    và đặt mua nhanh khi đã đăng nhập tài khoản khách hàng.
+                </p>
+
+                <form id="search-form" class="search-bar">
+                    <div class="search-input-wrap">
+                        <span class="search-icon">🔍</span>
+                        <input
+                            type="search"
+                            id="keyword-input"
+                            placeholder="Tìm tên sữa, thương hiệu (Vinamilk, Abbott, TH True Milk)..."
+                        />
+                        <button type="button" id="btn-clear-search" class="btn-clear-input" title="Xóa">✕</button>
+                    </div>
+                    <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+                </form>
+
+                <div class="quick-tags">
+                    <span class="quick-tags-label">Gợi ý:</span>
+                    <button type="button" class="chip-btn" data-kw="Vinamilk">Vinamilk</button>
+                    <button type="button" class="chip-btn" data-kw="Abbott">Abbott</button>
+                    <button type="button" class="chip-btn" data-kw="TH True Milk">TH True Milk</button>
+                    <button type="button" class="chip-btn" data-kw="Canxi">Canxi</button>
+                    <button type="button" class="chip-btn" data-kw="Probiotics">Probiotics</button>
+                </div>
+            </div>
+
+            <aside class="hero-summary-card">
+                <div class="summary-header">
+                    <h2>Thống kê danh mục</h2>
+                    <span id="api-badge" class="status-pill status-live">API C#</span>
+                </div>
+                <p class="summary-subtitle">Dữ liệu từ <code>GET /api/product</code> &amp; <code>/api/product/filter</code></p>
+                <div class="stat-grid">
+                    <div class="stat-box">
+                        <span class="stat-label">Tổng sản phẩm</span>
+                        <strong id="stat-total" class="stat-value">0</strong>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Đang hiển thị</span>
+                        <strong id="stat-shown" class="stat-value">0</strong>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Còn hàng</span>
+                        <strong id="stat-instock" class="stat-value">0</strong>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-label">Thương hiệu</span>
+                        <strong id="stat-brands" class="stat-value">0</strong>
+                    </div>
+                </div>
+            </aside>
+        </div>
+    </section>
+
+    <main class="page-main container catalog-layout">
+        <aside class="sidebar-stack">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Bộ lọc nâng cao</h2>
+                    <button type="button" id="btn-reset-filter" class="btn-link">Đặt lại</button>
+                </div>
+                <form id="filter-form">
+                    <div class="form-group">
+                        <label for="filter-type">Loại sản phẩm</label>
+                        <select id="filter-type" class="form-control">
+                            <option value="">Tất cả</option>
+                            <option value="LiquidMilk">Sữa nước (LiquidMilk)</option>
+                            <option value="MilkPowder">Sữa bột (MilkPowder)</option>
+                            <option value="DairyProduct">Chế phẩm sữa (DairyProduct)</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="filter-brand">Thương hiệu</label>
+                        <select id="filter-brand" class="form-control">
+                            <option value="">Tất cả thương hiệu</option>
+                            <option value="Vinamilk">Vinamilk</option>
+                            <option value="Abbott">Abbott</option>
+                            <option value="TH True Milk">TH True Milk</option>
+                            <option value="Nutifood">Nutifood</option>
+                            <option value="FrieslandCampina">FrieslandCampina</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="filter-age">Độ tuổi phù hợp</label>
+                        <input type="text" id="filter-age" class="form-control" placeholder="VD: 1 tuổi, 2 tuổi..." />
+                    </div>
+
+                    <div class="form-group">
+                        <label>Khoảng giá (VNĐ)</label>
+                        <div class="price-range-row">
+                            <input type="number" id="filter-min-price" class="form-control" min="0" placeholder="Từ" />
+                            <span class="range-sep">-</span>
+                            <input type="number" id="filter-max-price" class="form-control" min="0" placeholder="Đến" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="checkbox-label" for="filter-instock">
+                            <input type="checkbox" id="filter-instock" />
+                            <span>Chỉ lấy sản phẩm còn hàng</span>
+                        </label>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block">Lọc sản phẩm</button>
+                </form>
+            </div>
+        </aside>
+
+        <section>
+            <div class="card results-toolbar">
+                <h2 id="results-title">Danh sách sản phẩm sữa</h2>
+                <div class="results-controls">
+                    <div id="active-chips" class="active-filters-bar"></div>
+                    <select id="sort-select" class="form-control" style="width: auto; min-width: 190px;">
+                        <option value="name-asc">Tên (A → Z)</option>
+                        <option value="price-asc">Giá (Thấp → Cao)</option>
+                        <option value="price-desc">Giá (Cao → Thấp)</option>
+                        <option value="stock-desc">Tồn kho (Nhiều → Ít)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="alert-box" class="alert-banner hidden"></div>
+            <div id="product-grid" class="product-grid"></div>
+
+            <div id="empty-box" class="empty-state hidden">
+                <h3>Không tìm thấy sản phẩm phù hợp</h3>
+                <p>Hãy thử thay đổi bộ lọc hoặc đặt lại toàn bộ điều kiện tìm kiếm.</p>
+                <button type="button" id="btn-empty-reset" class="btn btn-secondary">Xem tất cả</button>
+            </div>
+        </section>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span><strong>MilkStore</strong> · Hệ Thống Bán Sữa</span>
+            <span><a href="index.html">Sản phẩm</a> · <a href="product-detail.html">Chi tiết</a> · <a href="auth.html">Đăng nhập</a> · <a href="profile.html">Hồ sơ</a> · <a href="admin.html">Quản trị</a></span>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const API_PRODUCT = "/api/product";
+            const API_ORDER = "/api/customer/orders";
+
+            const FALLBACK = [
+                {
+                    productId: "PRD-001",
+                    name: "Sữa tươi tiệt trùng Vinamilk 100% Có Đường",
+                    brand: "Vinamilk",
+                    description: "Sữa tươi nguyên chất giàu Canxi và Vitamin D3 giúp phát triển chiều cao.",
+                    unitPrice: 32000,
+                    inStockQuantity: 150,
+                    nutrition: "Năng lượng 73.2 kcal, Chất đạm 3.0g, Canxi 110mg / 100ml",
+                    volume: "Lốc 4 hộp x 180ml",
+                    ageSuitable: "Trẻ từ 1 tuổi trở lên và người lớn",
+                    productType: "LiquidMilk"
+                },
+                {
+                    productId: "PRD-002",
+                    name: "Sữa bột Abbott Grow 4",
+                    brand: "Abbott",
+                    description: "Công thức G-Power+ hỗ trợ phát triển trí não và chiều cao.",
+                    unitPrice: 385000,
+                    inStockQuantity: 45,
+                    nutrition: "DHA, Taurin, Cholin, Canxi, Vitamin D, Kẽm",
+                    volume: "Lon thiếc 900g",
+                    ageSuitable: "Trẻ từ 2 tuổi trở lên",
+                    productType: "MilkPowder"
+                },
+                {
+                    productId: "PRD-003",
+                    name: "Sữa chua ăn TH True Yogurt Có Đường",
+                    brand: "TH True Milk",
+                    description: "Lên men tự nhiên từ sữa tươi sạch, tốt cho hệ tiêu hóa.",
+                    unitPrice: 28000,
+                    inStockQuantity: 90,
+                    nutrition: "Lợi khuẩn Probiotics, Canxi, Vitamin nhóm B",
+                    volume: "Lốc 4 hộp x 100g",
+                    ageSuitable: "Mọi lứa tuổi",
+                    productType: "DairyProduct"
+                }
+            ];
+
+            let allProducts = [];
+            let displayed = [];
+
+            const els = {
+                searchForm: document.getElementById("search-form"),
+                keyword: document.getElementById("keyword-input"),
+                clearSearch: document.getElementById("btn-clear-search"),
+                filterForm: document.getElementById("filter-form"),
+                type: document.getElementById("filter-type"),
+                brand: document.getElementById("filter-brand"),
+                age: document.getElementById("filter-age"),
+                minPrice: document.getElementById("filter-min-price"),
+                maxPrice: document.getElementById("filter-max-price"),
+                onlyInStock: document.getElementById("filter-instock"),
+                resetFilter: document.getElementById("btn-reset-filter"),
+                emptyReset: document.getElementById("btn-empty-reset"),
+                sortSelect: document.getElementById("sort-select"),
+                grid: document.getElementById("product-grid"),
+                empty: document.getElementById("empty-box"),
+                alert: document.getElementById("alert-box"),
+                activeChips: document.getElementById("active-chips"),
+                resultsTitle: document.getElementById("results-title"),
+                apiBadge: document.getElementById("api-badge"),
+                sessionBadge: document.getElementById("session-status-badge"),
+                logoutBtn: document.getElementById("btn-header-logout"),
+                authLink: document.getElementById("nav-auth-link")
+            };
+
+            function getToken() { return localStorage.getItem("milkstore_token") || ""; }
+            function getUser() {
+                try { return JSON.parse(localStorage.getItem("milkstore_user") || "null"); }
+                catch { return null; }
+            }
+
+            function syncHeaderSession() {
+                const token = getToken();
+                const user = getUser();
+                if (token && user) {
+                    els.sessionBadge.textContent = `${user.name} (${user.userType})`;
+                    els.sessionBadge.classList.add("authenticated");
+                    els.logoutBtn.classList.remove("hidden");
+                    els.authLink.textContent = "Đổi tài khoản";
+                } else {
+                    els.sessionBadge.textContent = "Khách vãng lai";
+                    els.sessionBadge.classList.remove("authenticated");
+                    els.logoutBtn.classList.add("hidden");
+                    els.authLink.textContent = "Đăng nhập";
+                }
+            }
+
+            els.logoutBtn.addEventListener("click", () => {
+                localStorage.removeItem("milkstore_token");
+                localStorage.removeItem("milkstore_user");
+                syncHeaderSession();
+                showAlert("Đã đăng xuất phiên hiện tại.", "info");
+            });
+
+            function formatVND(val) {
+                return Number(val || 0).toLocaleString("vi-VN") + " ₫";
+            }
+
+            function typeLabel(t) {
+                if (t === "MilkPowder") return "Sữa bột";
+                if (t === "LiquidMilk") return "Sữa nước";
+                if (t === "DairyProduct") return "Chế phẩm sữa";
+                return t || "Sản phẩm sữa";
+            }
+
+            function typeClass(t) {
+                if (t === "MilkPowder") return "badge-powder";
+                if (t === "LiquidMilk") return "badge-liquid";
+                if (t === "DairyProduct") return "badge-dairy";
+                return "badge-default";
+            }
+
+            function esc(str) {
+                const d = document.createElement("div");
+                d.textContent = str == null ? "" : String(str);
+                return d.innerHTML;
+            }
+
+            function showAlert(msg, type = "warning") {
+                if (!msg) {
+                    els.alert.classList.add("hidden");
+                    return;
+                }
+                els.alert.className = `alert-banner alert-${type}`;
+                els.alert.textContent = msg;
+            }
+
+            function updateStats(list) {
+                const src = allProducts.length ? allProducts : list;
+                const brands = new Set(src.map(p => (p.brand || "").trim()).filter(Boolean));
+                document.getElementById("stat-total").textContent = String(src.length);
+                document.getElementById("stat-shown").textContent = String(list.length);
+                document.getElementById("stat-instock").textContent = String(list.filter(p => Number(p.inStockQuantity) > 0).length);
+                document.getElementById("stat-brands").textContent = String(brands.size);
+            }
+
+            function renderChips(count) {
+                const chips = [];
+                if (els.keyword.value.trim()) chips.push(`Từ khóa: "${els.keyword.value.trim()}"`);
+                if (els.type.value) chips.push(`Loại: ${typeLabel(els.type.value)}`);
+                if (els.brand.value) chips.push(`Thương hiệu: ${els.brand.value}`);
+                if (els.age.value.trim()) chips.push(`Độ tuổi: ${els.age.value.trim()}`);
+                if (els.minPrice.value) chips.push(`Từ ${formatVND(els.minPrice.value)}`);
+                if (els.maxPrice.value) chips.push(`Đến ${formatVND(els.maxPrice.value)}`);
+                if (els.onlyInStock.checked) chips.push("Còn hàng");
+
+                els.resultsTitle.textContent = chips.length ? `Kết quả lọc (${count})` : `Danh sách sản phẩm sữa (${count})`;
+                els.activeChips.innerHTML = chips.map(c => `<span class="filter-chip">${esc(c)}</span>`).join("");
+            }
+
+            function applySort(list) {
+                const copy = [...list];
+                switch (els.sortSelect.value) {
+                    case "price-asc": return copy.sort((a, b) => Number(a.unitPrice) - Number(b.unitPrice));
+                    case "price-desc": return copy.sort((a, b) => Number(b.unitPrice) - Number(a.unitPrice));
+                    case "stock-desc": return copy.sort((a, b) => Number(b.inStockQuantity) - Number(a.inStockQuantity));
+                    default: return copy.sort((a, b) => (a.name || "").localeCompare(b.name || "", "vi"));
+                }
+            }
+
+            function render(list) {
+                displayed = applySort(list);
+                updateStats(displayed);
+                renderChips(displayed.length);
+
+                if (!displayed.length) {
+                    els.grid.classList.add("hidden");
+                    els.empty.classList.remove("hidden");
+                    return;
+                }
+
+                els.empty.classList.add("hidden");
+                els.grid.classList.remove("hidden");
+
+                els.grid.innerHTML = displayed.map(p => {
+                    const stock = Number(p.inStockQuantity || 0);
+                    const ok = stock > 0;
+                    return `
+                        <article class="product-card">
+                            <div>
+                                <div class="product-card-top">
+                                    <span class="product-type-badge ${typeClass(p.productType)}">${esc(typeLabel(p.productType))}</span>
+                                    <span class="stock-pill ${ok ? "in-stock" : "out-of-stock"}">${ok ? `Còn ${stock}` : "Hết hàng"}</span>
+                                </div>
+                                <div class="product-brand">${esc(p.brand)}</div>
+                                <h3 class="product-name">${esc(p.name)}</h3>
+                                <p class="product-desc">${esc(p.description || "")}</p>
+                                <div class="product-meta-list">
+                                    <div class="meta-row"><span>Quy cách:</span><strong>${esc(p.volume || "-")}</strong></div>
+                                    <div class="meta-row"><span>Độ tuổi:</span><strong>${esc(p.ageSuitable || "Mọi lứa tuổi")}</strong></div>
+                                </div>
+                            </div>
+                            <div class="product-card-footer">
+                                <strong class="product-price">${formatVND(p.unitPrice)}</strong>
+                                <div class="card-actions-row">
+                                    <a href="product-detail.html?id=${encodeURIComponent(p.productId)}" class="btn btn-outline btn-sm">Chi tiết</a>
+                                    <button type="button" class="btn btn-primary btn-sm" data-quick-buy="${esc(p.productId)}" ${ok ? "" : "disabled"}>Đặt mua</button>
+                                </div>
+                            </div>
+                        </article>
+                    `;
+                }).join("");
+            }
+
+            function filterLocal() {
+                const kw = els.keyword.value.trim().toLowerCase();
+                const br = els.brand.value.trim().toLowerCase();
+                const tp = els.type.value.trim();
+                const ag = els.age.value.trim().toLowerCase();
+                const min = els.minPrice.value ? Number(els.minPrice.value) : null;
+                const max = els.maxPrice.value ? Number(els.maxPrice.value) : null;
+                const stockOnly = els.onlyInStock.checked;
+
+                return allProducts.filter(p =>
+                    (!kw || (p.name || "").toLowerCase().includes(kw) || (p.brand || "").toLowerCase().includes(kw) || (p.description || "").toLowerCase().includes(kw)) &&
+                    (!br || (p.brand || "").toLowerCase() === br) &&
+                    (!tp || p.productType === tp) &&
+                    (!ag || (p.ageSuitable || "").toLowerCase().includes(ag)) &&
+                    (min === null || Number(p.unitPrice) >= min) &&
+                    (max === null || Number(p.unitPrice) <= max) &&
+                    (!stockOnly || Number(p.inStockQuantity) > 0)
+                );
+            }
+
+            async function loadProducts() {
+                const min = els.minPrice.value ? Number(els.minPrice.value) : null;
+                const max = els.maxPrice.value ? Number(els.maxPrice.value) : null;
+                if (min !== null && max !== null && min > max) {
+                    showAlert("Giá tối thiểu không được lớn hơn giá tối đa.", "error");
+                    return;
+                }
+                showAlert("");
+
+                const params = new URLSearchParams();
+                if (els.keyword.value.trim()) params.set("keyword", els.keyword.value.trim());
+                if (els.brand.value.trim()) params.set("brand", els.brand.value.trim());
+                if (els.type.value.trim()) params.set("productType", els.type.value.trim());
+                if (els.age.value.trim()) params.set("ageSuitable", els.age.value.trim());
+                if (min !== null) params.set("minPrice", String(min));
+                if (max !== null) params.set("maxPrice", String(max));
+                if (els.onlyInStock.checked) params.set("onlyInStock", "true");
+
+                const hasQuery = params.toString().length > 0;
+                const url = hasQuery ? `${API_PRODUCT}/filter?${params.toString()}` : API_PRODUCT;
+
+                try {
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                    const json = await res.json();
+                    const list = Array.isArray(json?.data) ? json.data : [];
+                    if (!hasQuery) allProducts = list;
+                    els.apiBadge.textContent = "API C# Kết nối";
+                    els.apiBadge.className = "status-pill status-live";
+                    render(list);
+                } catch {
+                    if (!allProducts.length) allProducts = FALLBACK;
+                    els.apiBadge.textContent = "Dữ liệu mẫu";
+                    els.apiBadge.className = "status-pill status-demo";
+                    showAlert("Chưa kết nối tới API C# — đang hiển thị dữ liệu mẫu cục bộ.", "warning");
+                    render(filterLocal());
+                }
+            }
+
+            async function quickBuy(productId) {
+                const token = getToken();
+                if (!token) {
+                    showAlert("Vui lòng đăng nhập tài khoản khách hàng trước khi đặt mua sản phẩm.", "warning");
+                    setTimeout(() => { window.location.href = "auth.html"; }, 900);
+                    return;
+                }
+
+                try {
+                    const res = await fetch(API_ORDER, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${token}`
+                        },
+                        body: JSON.stringify([{ productId, quantity: 1 }])
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        showAlert(data.message || "Không thể tạo đơn hàng.", "error");
+                        return;
+                    }
+                    showAlert(`Đặt mua thành công! Mã đơn: ${data.orderId} · Tổng tiền: ${formatVND(data.totalAmount)}`, "success");
+                    loadProducts();
+                } catch {
+                    showAlert("Không thể kết nối tới máy chủ đặt hàng.", "error");
+                }
+            }
+
+            els.grid.addEventListener("click", (e) => {
+                const btn = e.target.closest("[data-quick-buy]");
+                if (btn) quickBuy(btn.getAttribute("data-quick-buy"));
+            });
+
+            els.searchForm.addEventListener("submit", (e) => { e.preventDefault(); loadProducts(); });
+            els.clearSearch.addEventListener("click", () => { els.keyword.value = ""; loadProducts(); });
+            els.filterForm.addEventListener("submit", (e) => { e.preventDefault(); loadProducts(); });
+            els.sortSelect.addEventListener("change", () => render(displayed));
+
+            document.querySelectorAll(".chip-btn").forEach(b => {
+                b.addEventListener("click", () => { els.keyword.value = b.dataset.kw || ""; loadProducts(); });
+            });
+
+            function resetAll() {
+                els.keyword.value = "";
+                els.type.value = "";
+                els.brand.value = "";
+                els.age.value = "";
+                els.minPrice.value = "";
+                els.maxPrice.value = "";
+                els.onlyInStock.checked = false;
+                loadProducts();
+            }
+
+            els.resetFilter.addEventListener("click", resetAll);
+            els.emptyReset.addEventListener("click", resetAll);
+
+            syncHeaderSession();
+            loadProducts();
+        })();
+    </script>
+</body>
+</html>
