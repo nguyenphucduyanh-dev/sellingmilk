@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MilkStore | Hồ Sơ Khách Hàng &amp; Đơn Hàng</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="index.html" class="brand-logo">
+                <span class="brand-mark">🥛</span>
+                <span class="brand-text">
+                    <strong>MilkStore</strong>
+                    <small>Hồ Sơ &amp; Lịch Sử Đơn Hàng</small>
+                </span>
+            </a>
+
+            <nav class="main-nav">
+                <a href="index.html" class="nav-link">Sản phẩm</a>
+                <a href="profile.html" class="nav-link active">Hồ sơ &amp; Đơn hàng</a>
+                <a href="admin.html" class="nav-link">Quản trị</a>
+                <a href="auth.html" class="nav-link">Đăng nhập</a>
+            </nav>
+
+            <div class="header-session">
+                <span id="session-badge" class="session-badge">Khách vãng lai</span>
+                <button type="button" id="btn-logout" class="btn btn-outline btn-sm">Đăng xuất</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-main container">
+        <div id="alert-box" class="alert-banner hidden"></div>
+
+        <div class="two-col-layout">
+            <section class="card">
+                <div class="card-header">
+                    <h2>Thông tin cá nhân</h2>
+                    <code>/api/customer/profile</code>
+                </div>
+                <form id="profile-form">
+                    <div class="form-group">
+                        <label for="prof-email">Email tài khoản</label>
+                        <input type="email" id="prof-email" class="form-control" disabled />
+                    </div>
+                    <div class="form-group">
+                        <label for="prof-name">Họ và tên</label>
+                        <input type="text" id="prof-name" class="form-control" required />
+                    </div>
+                    <div class="form-group">
+                        <label for="prof-phone">Số điện thoại</label>
+                        <input type="text" id="prof-phone" class="form-control" />
+                    </div>
+                    <div class="form-group">
+                        <label for="prof-address">Địa chỉ giao hàng</label>
+                        <input type="text" id="prof-address" class="form-control" />
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Lưu thay đổi hồ sơ</button>
+                </form>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <h2>Lịch sử đơn hàng</h2>
+                    <code>GET /api/customer/orders</code>
+                </div>
+                <div id="orders-container">
+                    <div class="empty-state">
+                        <p>Chưa có dữ liệu đơn hàng để hiển thị.</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span><strong>MilkStore</strong> · Quản lý thông tin khách hàng</span>
+            <span><a href="index.html">Tiếp tục mua sắm</a></span>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const token = localStorage.getItem("milkstore_token") || "";
+            const alertBox = document.getElementById("alert-box");
+            const ordersContainer = document.getElementById("orders-container");
+
+            function showAlert(msg, type = "info") {
+                alertBox.className = `alert-banner alert-${type}`;
+                alertBox.textContent = msg;
+            }
+
+            function formatVND(v) { return Number(v || 0).toLocaleString("vi-VN") + " ₫"; }
+
+            document.getElementById("btn-logout").addEventListener("click", () => {
+                localStorage.removeItem("milkstore_token");
+                localStorage.removeItem("milkstore_user");
+                window.location.href = "auth.html";
+            });
+
+            if (!token) {
+                showAlert("Bạn chưa đăng nhập. Vui lòng đăng nhập để xem hồ sơ và lịch sử đơn hàng.", "warning");
+                return;
+            }
+
+            const headers = {
+                "Content-Type": "application/json",
+                "Authorization": `Bearer ${token}`
+            };
+
+            async function loadProfile() {
+                try {
+                    const res = await fetch("/api/customer/profile", { headers });
+                    if (!res.ok) throw new Error();
+                    const json = await res.json();
+                    const u = json.data;
+                    document.getElementById("prof-email").value = u.email || "";
+                    document.getElementById("prof-name").value = u.name || "";
+                    document.getElementById("prof-phone").value = u.phoneNumber || "";
+                    document.getElementById("prof-address").value = u.address || "";
+                    const badge = document.getElementById("session-badge");
+                    badge.textContent = `${u.name} (${u.userType})`;
+                    badge.classList.add("authenticated");
+                } catch {
+                    showAlert("Phiên đăng nhập hết hạn hoặc không hợp lệ.", "error");
+                }
+            }
+
+            async function loadOrders() {
+                try {
+                    const res = await fetch("/api/customer/orders", { headers });
+                    if (!res.ok) throw new Error();
+                    const json = await res.json();
+                    const orders = Array.isArray(json.data) ? json.data : [];
+                    if (!orders.length) {
+                        ordersContainer.innerHTML = `<div class="empty-state"><p>Bạn chưa có đơn hàng nào.</p></div>`;
+                        return;
+                    }
+                    ordersContainer.innerHTML = orders.map(o => `
+                        <article class="order-card">
+                            <div class="order-card-head">
+                                <div>
+                                    <strong>Đơn #${o.orderId}</strong>
+                                    <span style="color: var(--text-muted); font-size: 0.84rem; margin-left: 8px;">${new Date(o.orderDate).toLocaleString("vi-VN")}</span>
+                                </div>
+                                <div>
+                                    <span class="status-pill status-live">${o.status}</span>
+                                    <strong style="margin-left: 10px; color: #b91c1c;">${formatVND(o.totalAmount)}</strong>
+                                </div>
+                            </div>
+                            <ul class="order-items-list">
+                                ${(o.items || []).map(it => `
+                                    <li>
+                                        <span>${it.productName} × ${it.quantity}</span>
+                                        <strong>${formatVND(it.subtotal)}</strong>
+                                    </li>
+                                `).join("")}
+                            </ul>
+                        </article>
+                    `).join("");
+                } catch {
+                    ordersContainer.innerHTML = `<div class="empty-state"><p>Không thể tải lịch sử đơn hàng.</p></div>`;
+                }
+            }
+
+            document.getElementById("profile-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const payload = {
+                    name: document.getElementById("prof-name").value.trim(),
+                    phoneNumber: document.getElementById("prof-phone").value.trim(),
+                    address: document.getElementById("prof-address").value.trim()
+                };
+                try {
+                    const res = await fetch("/api/customer/profile", {
+                        method: "PUT",
+                        headers,
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || !data.success) {
+                        showAlert(data.message || "Cập nhật hồ sơ thất bại.", "error");
+                        return;
+                    }
+                    showAlert(data.message || "Cập nhật thông tin cá nhân thành công.", "success");
+                    loadProfile();
+                } catch {
+                    showAlert("Lỗi kết nối khi cập nhật hồ sơ.", "error");
+                }
+            });
+
+            loadProfile();
+            loadOrders();
+        })();
+    </script>
+</body>
+</html>
