@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MilkStore | Chi Tiết Sản Phẩm Sữa</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="index.html" class="brand-logo">
+                <span class="brand-mark">🥛</span>
+                <span class="brand-text">
+                    <strong>MilkStore</strong>
+                    <small>Chi Tiết Sản Phẩm</small>
+                </span>
+            </a>
+
+            <nav class="main-nav">
+                <a href="index.html" class="nav-link">Sản phẩm</a>
+                <a href="profile.html" class="nav-link">Hồ sơ &amp; Đơn hàng</a>
+                <a href="admin.html" class="nav-link">Quản trị</a>
+                <a href="auth.html" class="nav-link">Đăng nhập</a>
+            </nav>
+
+            <div class="header-session">
+                <span id="session-badge" class="session-badge">Khách vãng lai</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-main container">
+        <div class="breadcrumb">
+            <a href="index.html">← Quay lại danh mục sản phẩm</a>
+            <span>/</span>
+            <span id="crumb-name">Chi tiết sản phẩm</span>
+        </div>
+
+        <div id="alert-box" class="alert-banner hidden"></div>
+
+        <div class="detail-layout">
+            <section class="card">
+                <div class="product-card-top">
+                    <span id="detail-type-badge" class="product-type-badge badge-liquid">LiquidMilk</span>
+                    <code id="detail-id">PRD-001</code>
+                </div>
+
+                <div id="detail-brand" class="product-brand">Thương hiệu</div>
+                <h1 id="detail-name" style="font-size: 1.55rem; line-height: 1.3;">Đang tải thông tin sản phẩm...</h1>
+
+                <div class="detail-price-box">
+                    <strong id="detail-price" class="detail-price-lg">0 ₫</strong>
+                    <span id="detail-stock" class="stock-pill in-stock">Đang kiểm tra tồn kho</span>
+                </div>
+
+                <p id="detail-description" style="color: var(--text-secondary); margin-bottom: 16px;"></p>
+
+                <table class="specs-table">
+                    <tbody>
+                        <tr>
+                            <th>Quy cách / Thể tích</th>
+                            <td id="detail-volume">-</td>
+                        </tr>
+                        <tr>
+                            <th>Độ tuổi phù hợp</th>
+                            <td id="detail-age">-</td>
+                        </tr>
+                        <tr>
+                            <th>Phân loại RDM</th>
+                            <td id="detail-type-raw">-</td>
+                        </tr>
+                    </tbody>
+                </table>
+
+                <div>
+                    <h3 style="font-size: 1rem; margin-bottom: 8px;">Thành phần dinh dưỡng</h3>
+                    <div id="detail-nutrition" class="nutrition-box">-</div>
+                </div>
+            </section>
+
+            <aside class="card">
+                <div class="card-header">
+                    <h2>Đặt mua sản phẩm</h2>
+                </div>
+                <form id="order-form">
+                    <div class="form-group">
+                        <label for="order-qty">Số lượng mua</label>
+                        <input type="number" id="order-qty" class="form-control" min="1" value="1" required />
+                    </div>
+                    <div class="form-group">
+                        <label>Tạm tính</label>
+                        <div id="order-subtotal" style="font-size: 1.2rem; font-weight: 700; color: #b91c1c;">0 ₫</div>
+                    </div>
+                    <button type="submit" id="btn-submit-order" class="btn btn-primary btn-block">
+                        Xác nhận đặt hàng
+                    </button>
+                </form>
+                <p style="font-size: 0.82rem; color: var(--text-muted); margin-top: 12px;">
+                    Yêu cầu đăng nhập tài khoản khách hàng (<code>POST /api/customer/orders</code>).
+                </p>
+            </aside>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span><strong>MilkStore</strong> · Chi tiết sản phẩm sữa</span>
+            <span><a href="index.html">Danh sách sản phẩm</a> · <a href="profile.html">Lịch sử đơn hàng</a></span>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const params = new URLSearchParams(window.location.search);
+            const productId = params.get("id") || "PRD-001";
+            let currentProduct = null;
+
+            const alertBox = document.getElementById("alert-box");
+            const qtyInput = document.getElementById("order-qty");
+            const subtotalEl = document.getElementById("order-subtotal");
+
+            const user = (() => {
+                try { return JSON.parse(localStorage.getItem("milkstore_user") || "null"); }
+                catch { return null; }
+            })();
+            if (user) {
+                const b = document.getElementById("session-badge");
+                b.textContent = `${user.name} (${user.userType})`;
+                b.classList.add("authenticated");
+            }
+
+            function formatVND(v) { return Number(v || 0).toLocaleString("vi-VN") + " ₫"; }
+            function showAlert(msg, type = "info") {
+                alertBox.className = `alert-banner alert-${type}`;
+                alertBox.textContent = msg;
+            }
+
+            function updateSubtotal() {
+                const qty = Math.max(1, Number(qtyInput.value || 1));
+                const price = Number(currentProduct?.unitPrice || 0);
+                subtotalEl.textContent = formatVND(qty * price);
+            }
+
+            function renderDetail(p) {
+                currentProduct = p;
+                document.title = `${p.name} | MilkStore`;
+                document.getElementById("crumb-name").textContent = p.name;
+                document.getElementById("detail-id").textContent = p.productId;
+                document.getElementById("detail-brand").textContent = p.brand;
+                document.getElementById("detail-name").textContent = p.name;
+                document.getElementById("detail-price").textContent = formatVND(p.unitPrice);
+                document.getElementById("detail-description").textContent = p.description || "";
+                document.getElementById("detail-volume").textContent = p.volume || "-";
+                document.getElementById("detail-age").textContent = p.ageSuitable || "Mọi lứa tuổi";
+                document.getElementById("detail-type-raw").textContent = p.productType || "-";
+                document.getElementById("detail-type-badge").textContent = p.productType || "Milk";
+                document.getElementById("detail-nutrition").textContent = p.nutrition || "Đang cập nhật";
+
+                const stock = Number(p.inStockQuantity || 0);
+                const stockEl = document.getElementById("detail-stock");
+                if (stock > 0) {
+                    stockEl.textContent = `Còn ${stock} sản phẩm`;
+                    stockEl.className = "stock-pill in-stock";
+                    qtyInput.max = String(stock);
+                    document.getElementById("btn-submit-order").disabled = false;
+                } else {
+                    stockEl.textContent = "Hết hàng";
+                    stockEl.className = "stock-pill out-of-stock";
+                    document.getElementById("btn-submit-order").disabled = true;
+                }
+                updateSubtotal();
+            }
+
+            async function loadDetail() {
+                try {
+                    const res = await fetch(`/api/product/${encodeURIComponent(productId)}`);
+                    if (!res.ok) throw new Error();
+                    const json = await res.json();
+                    if (json?.data) {
+                        renderDetail(json.data);
+                        return;
+                    }
+                } catch {}
+
+                renderDetail({
+                    productId,
+                    name: "Sữa tươi tiệt trùng Vinamilk 100% Có Đường",
+                    brand: "Vinamilk",
+                    description: "Dữ liệu mẫu hiển thị khi chưa kết nối API C#.",
+                    unitPrice: 32000,
+                    inStockQuantity: 150,
+                    volume: "Lốc 4 hộp x 180ml",
+                    ageSuitable: "Trẻ từ 1 tuổi trở lên và người lớn",
+                    productType: "LiquidMilk",
+                    nutrition: "Năng lượng 73.2 kcal, Canxi 110mg / 100ml"
+                });
+                showAlert("Đang hiển thị dữ liệu mẫu do chưa kết nối tới /api/product/{id}.", "warning");
+            }
+
+            qtyInput.addEventListener("input", updateSubtotal);
+
+            document.getElementById("order-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const token = localStorage.getItem("milkstore_token") || "";
+                if (!token) {
+                    showAlert("Bạn cần đăng nhập trước khi đặt hàng.", "warning");
+                    setTimeout(() => { window.location.href = "auth.html"; }, 900);
+                    return;
+                }
+
+                const quantity = Math.max(1, Number(qtyInput.value || 1));
+                try {
+                    const res = await fetch("/api/customer/orders", {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${token}`
+                        },
+                        body: JSON.stringify([{ productId: currentProduct.productId, quantity }])
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok) {
+                        showAlert(data.message || "Đặt hàng không thành công.", "error");
+                        return;
+                    }
+                    showAlert(`Đặt hàng thành công! Mã đơn: ${data.orderId} · Tổng tiền: ${formatVND(data.totalAmount)}`, "success");
+                    loadDetail();
+                } catch {
+                    showAlert("Lỗi kết nối tới máy chủ.", "error");
+                }
+            });
+
+            loadDetail();
+        })();
+    </script>
+</body>
+</html>
