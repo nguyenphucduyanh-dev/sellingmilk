@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MilkStore | Quản Trị Sản Phẩm Sữa</title>
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="index.html" class="brand-logo">
+                <span class="brand-mark">🥛</span>
+                <span class="brand-text">
+                    <strong>MilkStore</strong>
+                    <small>Quản Trị Hệ Thống</small>
+                </span>
+            </a>
+
+            <nav class="main-nav">
+                <a href="index.html" class="nav-link">Sản phẩm</a>
+                <a href="profile.html" class="nav-link">Hồ sơ &amp; Đơn hàng</a>
+                <a href="admin.html" class="nav-link active">Quản trị</a>
+                <a href="auth.html" class="nav-link">Đăng nhập</a>
+            </nav>
+
+            <div class="header-session">
+                <span id="session-badge" class="session-badge">Chưa xác thực Admin</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-main container">
+        <div id="alert-box" class="alert-banner hidden"></div>
+
+        <section class="kpi-row">
+            <div class="card stat-box">
+                <span class="stat-label">Khách hàng</span>
+                <strong id="kpi-customers" class="stat-value">0</strong>
+            </div>
+            <div class="card stat-box">
+                <span class="stat-label">Sản phẩm sữa</span>
+                <strong id="kpi-products" class="stat-value">0</strong>
+            </div>
+            <div class="card stat-box">
+                <span class="stat-label">Hết hàng</span>
+                <strong id="kpi-outstock" class="stat-value">0</strong>
+            </div>
+            <div class="card stat-box">
+                <span class="stat-label">Doanh thu hoàn tất</span>
+                <strong id="kpi-revenue" class="stat-value">0 ₫</strong>
+            </div>
+        </section>
+
+        <div class="two-col-layout">
+            <section class="card">
+                <div class="card-header">
+                    <h2 id="form-title">Thêm sản phẩm sữa mới</h2>
+                    <button type="button" id="btn-cancel-edit" class="btn-link hidden">Hủy sửa</button>
+                </div>
+                <form id="product-form">
+                    <input type="hidden" id="edit-product-id" />
+
+                    <div class="form-group">
+                        <label for="p-name">Tên sản phẩm</label>
+                        <input type="text" id="p-name" class="form-control" required placeholder="VD: Sữa tươi Vinamilk..." />
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="p-brand">Thương hiệu</label>
+                            <input type="text" id="p-brand" class="form-control" required placeholder="Vinamilk" />
+                        </div>
+                        <div class="form-group">
+                            <label for="p-type">Loại sản phẩm</label>
+                            <select id="p-type" class="form-control">
+                                <option value="LiquidMilk">LiquidMilk</option>
+                                <option value="MilkPowder">MilkPowder</option>
+                                <option value="DairyProduct">DairyProduct</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="p-price">Đơn giá (VNĐ)</label>
+                            <input type="number" id="p-price" class="form-control" min="1" step="100" required />
+                        </div>
+                        <div class="form-group">
+                            <label for="p-stock">Tồn kho</label>
+                            <input type="number" id="p-stock" class="form-control" min="0" required />
+                        </div>
+                    </div>
+
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="p-volume">Quy cách / Thể tích</label>
+                            <input type="text" id="p-volume" class="form-control" placeholder="Lốc 4 hộp x 180ml" />
+                        </div>
+                        <div class="form-group">
+                            <label for="p-age">Độ tuổi phù hợp</label>
+                            <input type="text" id="p-age" class="form-control" placeholder="Từ 1 tuổi" />
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="p-nutrition">Thành phần dinh dưỡng</label>
+                        <input type="text" id="p-nutrition" class="form-control" placeholder="Canxi, Vitamin D3..." />
+                    </div>
+
+                    <div class="form-group">
+                        <label for="p-desc">Mô tả sản phẩm</label>
+                        <textarea id="p-desc" class="form-control"></textarea>
+                    </div>
+
+                    <button type="submit" id="btn-save-product" class="btn btn-primary btn-block">Lưu sản phẩm</button>
+                </form>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <h2>Danh sách sản phẩm quản lý</h2>
+                    <code>/api/admin/products</code>
+                </div>
+                <div class="data-table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Mã</th>
+                                <th>Tên sản phẩm</th>
+                                <th>Loại</th>
+                                <th>Đơn giá</th>
+                                <th>Tồn kho</th>
+                                <th>Thao tác</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-product-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <span><strong>MilkStore</strong> · Trang quản trị danh mục sản phẩm</span>
+            <span><a href="index.html">Xem trang khách hàng</a></span>
+        </div>
+    </footer>
+
+    <script>
+        (function () {
+            const token = localStorage.getItem("milkstore_token") || "";
+            const user = (() => {
+                try { return JSON.parse(localStorage.getItem("milkstore_user") || "null"); }
+                catch { return null; }
+            })();
+
+            const alertBox = document.getElementById("alert-box");
+            const tbody = document.getElementById("admin-product-tbody");
+            let productsCache = [];
+
+            if (user) {
+                const badge = document.getElementById("session-badge");
+                badge.textContent = `${user.name} (${user.userType})`;
+                if (user.userType === "QuanTriVien") badge.classList.add("authenticated");
+            }
+
+            if (!token || user?.userType !== "QuanTriVien") {
+                alertBox.className = "alert-banner alert-warning";
+                alertBox.textContent = "Bạn cần đăng nhập bằng tài khoản quyền QuanTriVien để thực hiện Thêm / Sửa / Xóa sản phẩm.";
+                alertBox.classList.remove("hidden");
+            }
+
+            function showAlert(msg, type = "info") {
+                alertBox.className = `alert-banner alert-${type}`;
+                alertBox.textContent = msg;
+            }
+
+            function formatVND(v) { return Number(v || 0).toLocaleString("vi-VN") + " ₫"; }
+
+            const authHeaders = () => ({
+                "Content-Type": "application/json",
+                ...(token ? { "Authorization": `Bearer ${token}` } : {})
+            });
+
+            async function loadDashboard() {
+                if (!token) return;
+                try {
+                    const res = await fetch("/api/admin/products/dashboard-summary", { headers: authHeaders() });
+                    if (!res.ok) return;
+                    const json = await res.json();
+                    const d = json.data || {};
+                    document.getElementById("kpi-customers").textContent = String(d.totalCustomers ?? 0);
+                    document.getElementById("kpi-products").textContent = String(d.totalProducts ?? 0);
+                    document.getElementById("kpi-outstock").textContent = String(d.outOfStockProducts ?? 0);
+                    document.getElementById("kpi-revenue").textContent = formatVND(d.totalCompletedRevenue ?? 0);
+                } catch {}
+            }
+
+            async function loadProducts() {
+                try {
+                    const res = await fetch("/api/product");
+                    const json = await res.json();
+                    productsCache = Array.isArray(json?.data) ? json.data : [];
+                    tbody.innerHTML = productsCache.map(p => `
+                        <tr>
+                            <td><code>${p.productId}</code></td>
+                            <td><strong>${p.name}</strong><br><small style="color: var(--text-muted);">${p.brand}</small></td>
+                            <td><span class="product-type-badge badge-default">${p.productType}</span></td>
+                            <td>${formatVND(p.unitPrice)}</td>
+                            <td>${p.inStockQuantity}</td>
+                            <td>
+                                <div class="card-actions-row">
+                                    <button type="button" class="btn btn-outline btn-sm" data-edit="${p.productId}">Sửa</button>
+                                    <button type="button" class="btn btn-danger btn-sm" data-del="${p.productId}">Xóa</button>
+                                </div>
+                            </td>
+                        </tr>
+                    `).join("");
+                } catch {
+                    tbody.innerHTML = `<tr><td colspan="6">Không tải được danh sách sản phẩm.</td></tr>`;
+                }
+            }
+
+            function resetForm() {
+                document.getElementById("edit-product-id").value = "";
+                document.getElementById("form-title").textContent = "Thêm sản phẩm sữa mới";
+                document.getElementById("btn-cancel-edit").classList.add("hidden");
+                document.getElementById("product-form").reset();
+            }
+
+            document.getElementById("btn-cancel-edit").addEventListener("click", resetForm);
+
+            tbody.addEventListener("click", async (e) => {
+                const editId = e.target.getAttribute("data-edit");
+                if (editId) {
+                    const p = productsCache.find(x => x.productId === editId);
+                    if (!p) return;
+                    document.getElementById("edit-product-id").value = p.productId;
+                    document.getElementById("form-title").textContent = `Cập nhật sản phẩm (${p.productId})`;
+                    document.getElementById("btn-cancel-edit").classList.remove("hidden");
+                    document.getElementById("p-name").value = p.name || "";
+                    document.getElementById("p-brand").value = p.brand || "";
+                    document.getElementById("p-type").value = p.productType || "LiquidMilk";
+                    document.getElementById("p-price").value = p.unitPrice || 0;
+                    document.getElementById("p-stock").value = p.inStockQuantity || 0;
+                    document.getElementById("p-volume").value = p.volume || "";
+                    document.getElementById("p-age").value = p.ageSuitable || "";
+                    document.getElementById("p-nutrition").value = p.nutrition || "";
+                    document.getElementById("p-desc").value = p.description || "";
+                    return;
+                }
+
+                const delId = e.target.getAttribute("data-del");
+                if (delId) {
+                    if (!confirm(`Xóa sản phẩm ${delId}?`)) return;
+                    try {
+                        const res = await fetch(`/api/admin/products/${encodeURIComponent(delId)}`, {
+                            method: "DELETE",
+                            headers: authHeaders()
+                        });
+                        const data = await res.json().catch(() => ({}));
+                        showAlert(data.message || (res.ok ? "Đã xóa sản phẩm." : "Không thể xóa sản phẩm."), res.ok ? "success" : "warning");
+                        loadProducts();
+                        loadDashboard();
+                    } catch {
+                        showAlert("Lỗi kết nối khi xóa sản phẩm.", "error");
+                    }
+                }
+            });
+
+            document.getElementById("product-form").addEventListener("submit", async (e) => {
+                e.preventDefault();
+                const editId = document.getElementById("edit-product-id").value;
+                const payload = {
+                    name: document.getElementById("p-name").value.trim(),
+                    brand: document.getElementById("p-brand").value.trim(),
+                    productType: document.getElementById("p-type").value,
+                    unitPrice: Number(document.getElementById("p-price").value),
+                    inStockQuantity: Number(document.getElementById("p-stock").value),
+                    volume: document.getElementById("p-volume").value.trim(),
+                    ageSuitable: document.getElementById("p-age").value.trim(),
+                    nutrition: document.getElementById("p-nutrition").value.trim(),
+                    description: document.getElementById("p-desc").value.trim()
+                };
+
+                const url = editId ? `/api/admin/products/${encodeURIComponent(editId)}` : "/api/admin/products";
+                const method = editId ? "PUT" : "POST";
+
+                try {
+                    const res = await fetch(url, {
+                        method,
+                        headers: authHeaders(),
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await res.json().catch(() => ({}));
+                    if (!res.ok || data.success === false) {
+                        showAlert(data.message || "Lưu sản phẩm thất bại.", "error");
+                        return;
+                    }
+                    showAlert(data.message || "Lưu sản phẩm thành công.", "success");
+                    resetForm();
+                    loadProducts();
+                    loadDashboard();
+                } catch {
+                    showAlert("Lỗi kết nối tới /api/admin/products.", "error");
+                }
+            });
+
+            loadProducts();
+            loadDashboard();
+        })();
+    </script>
+</body>
+</html>
